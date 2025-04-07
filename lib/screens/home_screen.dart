@@ -96,7 +96,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _isLottie = true;
     switch (mainCondition.toLowerCase()) {
       case 'clear':
-        return 'assets/weather_icons/clear.json'; // or clear.json if using Lottie
+        return 'assets/weather_icons/clear.json';
       case 'clouds':
       case 'broken clouds':
         return 'assets/weather_icons/clouds.json';
@@ -239,8 +239,10 @@ class _HomeScreenState extends State<HomeScreen> {
               style: const TextStyle(fontSize: 16, color: AppColors.white),
             ),
             const SizedBox(height: 24),
+
             //image from lottie
             _buildWeatherIcon(weather.main),
+
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
