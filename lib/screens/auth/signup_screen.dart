@@ -42,7 +42,7 @@ class _SignupScreenState extends State<SignupScreen> {
         await prefs.setString('name', name);
         await prefs.setString('email', email);
         await prefs.setString('password', password);
-        await prefs.setBool('isLoggedIn', false); // User is not logged in yet
+        // await prefs.setBool('isLoggedIn', false); // User is not logged in yet
 
         // Show success message
         ScaffoldMessenger.of(
@@ -225,15 +225,6 @@ class _SignupScreenState extends State<SignupScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        TextButton(
-                          onPressed: () {},
-                          child: Text(
-                            'Forgot Password?',
-                            style: GoogleFonts.poppins(
-                              color: AppColors.white70,
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                   ),

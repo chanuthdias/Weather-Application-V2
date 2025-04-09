@@ -3,9 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:weather_app_v2/const.dart';
 import 'package:weather_app_v2/core/weather_service.dart';
 import 'package:weather_app_v2/model/weather_model.dart';
+import 'package:weather_app_v2/user_provider.dart';
 import 'package:weather_app_v2/widgets/gradient_background.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -26,6 +29,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _checkLoginStatus();
     _fetchWeather(51.5072, 0.1276);
   }
 
@@ -33,6 +37,18 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _checkLoginStatus() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
+      if (!isLoggedIn && mounted) {
+        context.go('/login');
+      }
+    } catch (e) {
+      if (mounted) context.go('/login');
+    }
   }
 
   Future<void> _fetchWeather(double lat, double lon) async {
@@ -81,10 +97,6 @@ class _HomeScreenState extends State<HomeScreen> {
       });
     }
   }
-
-  // String _getWeatherIcon(String iconCode) {
-  //   return 'https://openweathermap.org/img/wn/$iconCode@2x.png';
-  // }
 
   String _formatTime(int timestamp) {
     return DateFormat.jm().format(
@@ -148,8 +160,14 @@ class _HomeScreenState extends State<HomeScreen> {
                 IconButton(
                   color: AppColors.textColor,
                   icon: const Icon(Icons.logout),
-                  onPressed: () {
-                    context.go('/login');
+                  onPressed: () async {
+                    final prefs = await SharedPreferences.getInstance();
+                    await prefs.setBool('isLoggedIn', false);
+                    Provider.of<UserProvider>(
+                      context,
+                      listen: false,
+                    ).clearUser();
+                    if (mounted) context.go('/login');
                   },
                   style: IconButton.styleFrom(
                     backgroundColor: AppColors.blueAccent,

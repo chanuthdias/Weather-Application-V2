@@ -1,12 +1,33 @@
-// screens/profile_screen.dart
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:weather_app_v2/user_provider.dart';
 import 'package:weather_app_v2/widgets/gradient_background.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  File? _imageFile;
+
+  Future<void> _pickImage() async {
+    final pickedImage = await ImagePicker().pickImage(
+      source: ImageSource.gallery,
+    );
+    if (pickedImage != null) {
+      setState(() {
+        _imageFile = File(pickedImage.path);
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -20,17 +41,22 @@ class ProfileScreen extends StatelessWidget {
           actions: [
             IconButton(
               icon: const Icon(Icons.logout),
-              onPressed: () {
-                // Clear user data and navigate to login
+              onPressed: () async {
+                final prefs = await SharedPreferences.getInstance();
+                await prefs.setBool('isLoggedIn', false);
                 Provider.of<UserProvider>(context, listen: false).clearUser();
-                context.go('/login');
+                if (mounted) context.go('/login');
               },
             ),
             IconButton(
-              icon: const Icon(Icons.arrow_circle_right_rounded),
+              icon: const Icon(Icons.home_rounded),
               onPressed: () {
                 context.go('/home');
               },
+            ),
+            IconButton(
+              icon: const Icon(Icons.add_a_photo),
+              onPressed: _pickImage,
             ),
           ],
         ),
@@ -47,13 +73,20 @@ class ProfileScreen extends StatelessWidget {
                         child: CircleAvatar(
                           radius: 50,
                           backgroundColor: Colors.blueAccent,
-                          child: Text(
-                            user.name[0].toUpperCase(),
-                            style: const TextStyle(
-                              fontSize: 40,
-                              color: Colors.white,
-                            ),
-                          ),
+                          backgroundImage:
+                              _imageFile != null
+                                  ? FileImage(_imageFile!)
+                                  : null,
+                          child:
+                              _imageFile == null
+                                  ? Text(
+                                    user.name[0].toUpperCase(),
+                                    style: const TextStyle(
+                                      fontSize: 40,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                  : null,
                         ),
                       ),
                       const SizedBox(height: 20),

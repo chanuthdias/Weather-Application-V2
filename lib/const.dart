@@ -14,5 +14,7 @@ class AppColors {
 
 class API {
   static const String baseUrl = 'https://api.openweathermap.org/data/2.5';
+  static const String weatherUrl = 'https://api.openweathermap.org/data/2.5/weather';
+  static const String geoUrl = 'http://api.openweathermap.org/geo/1.0/direct';
   static const String apiKey = 'ef2d63f1b3f51f0725e64f173eef5780';
 }

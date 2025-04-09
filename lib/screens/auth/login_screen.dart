@@ -206,17 +206,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                         const SizedBox(height: 16),
-                        TextButton(
-                          onPressed: () {
-                            /* Handle forgot password */
-                          },
-                          child: Text(
-                            'Forgot Password?',
-                            style: GoogleFonts.poppins(
-                              color: AppColors.white70,
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                   ),

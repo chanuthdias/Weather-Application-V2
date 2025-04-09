@@ -1,21 +1,19 @@
 // weather_service.dart
 import 'package:dio/dio.dart';
+import 'package:weather_app_v2/const.dart';
 import 'package:weather_app_v2/model/weather_model.dart';
 
 class WeatherService {
   final Dio dio = Dio();
-  final String weatherUrl = 'https://api.openweathermap.org/data/2.5/weather';
-  final String geoUrl = 'http://api.openweathermap.org/geo/1.0/direct';
-  final String apiKey = 'ef2d63f1b3f51f0725e64f173eef5780';
 
   Future<WeatherData> getWeather(double lat, double lon) async {
     try {
       final response = await dio.get(
-        weatherUrl,
+        API.weatherUrl,
         queryParameters: {
           'lat': lat,
           'lon': lon,
-          'appid': apiKey,
+          'appid': API.apiKey,
           'units': 'metric', // for Celsius
         },
       );
@@ -29,8 +27,8 @@ class WeatherService {
     try {
       // First get coordinates for the city name
       final geoResponse = await dio.get(
-        geoUrl,
-        queryParameters: {'q': cityName, 'limit': 1, 'appid': apiKey},
+        API.geoUrl,
+        queryParameters: {'q': cityName, 'limit': 1, 'appid': API.apiKey},
       );
 
       if (geoResponse.data == null || geoResponse.data.isEmpty) {
@@ -58,7 +56,12 @@ class WeatherService {
     try {
       final response = await dio.get(
         'http://api.openweathermap.org/geo/1.0/reverse',
-        queryParameters: {'lat': lat, 'lon': lon, 'limit': 1, 'appid': apiKey},
+        queryParameters: {
+          'lat': lat,
+          'lon': lon,
+          'limit': 1,
+          'appid': API.apiKey,
+        },
       );
 
       if (response.data == null || response.data.isEmpty) {
