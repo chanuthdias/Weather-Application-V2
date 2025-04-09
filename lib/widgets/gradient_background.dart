@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:weather_app_v2/const.dart';
 
-BoxDecoration Gradient_Background() {
+BoxDecoration gradientBackground() {
   return const BoxDecoration(
     gradient: LinearGradient(
       begin: Alignment.topCenter,

@@ -132,7 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: Gradient_Background(),
+        decoration: gradientBackground(),
         child: Column(
           children: [
             AppBar(
@@ -150,6 +150,19 @@ class _HomeScreenState extends State<HomeScreen> {
                   icon: const Icon(Icons.logout),
                   onPressed: () {
                     context.go('/login');
+                  },
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppColors.blueAccent,
+                    shape: const CircleBorder(),
+                    padding: const EdgeInsets.all(10),
+                  ),
+                ),
+                SizedBox(width: 15),
+                IconButton(
+                  color: AppColors.textColor,
+                  icon: const Icon(Icons.account_circle),
+                  onPressed: () {
+                    context.go('/profile');
                   },
                   style: IconButton.styleFrom(
                     backgroundColor: AppColors.blueAccent,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:weather_app_v2/const.dart';
 import 'package:weather_app_v2/widgets/gradient_background.dart';
 
@@ -15,12 +16,54 @@ class SignupScreen extends StatefulWidget {
 class _SignupScreenState extends State<SignupScreen> {
   bool _obscurePassword = true;
   final _formKey = GlobalKey<FormState>();
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _passwordController = TextEditingController();
+
+  Future<void> _signUp() async {
+    if (_formKey.currentState!.validate()) {
+      final name = _nameController.text.trim();
+      final email = _emailController.text.trim();
+      final password = _passwordController.text;
+
+      try {
+        final prefs = await SharedPreferences.getInstance();
+
+        // Check if email already exists
+        final storedEmail = prefs.getString('email');
+        if (storedEmail != null && storedEmail == email) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('This email is already registered!')),
+          );
+          return;
+        }
+
+        // Save user data
+        await prefs.setString('name', name);
+        await prefs.setString('email', email);
+        await prefs.setString('password', password);
+        await prefs.setBool('isLoggedIn', false); // User is not logged in yet
+
+        // Show success message
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('Signup Successful!')));
+
+        // Navigate to login
+        context.go('/login');
+      } catch (e) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error saving credentials: $e')));
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: Container(
-        decoration: Gradient_Background(),
+        decoration: gradientBackground(),
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -61,10 +104,11 @@ class _SignupScreenState extends State<SignupScreen> {
                     child: Column(
                       children: [
                         TextFormField(
+                          controller: _nameController,
                           style: GoogleFonts.poppins(color: AppColors.white),
                           decoration: InputDecoration(
                             prefixIcon: const Icon(
-                              Icons.email,
+                              Icons.person_outline,
                               color: AppColors.white70,
                             ),
                             labelText: 'Name',
@@ -88,6 +132,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         ),
                         const SizedBox(height: 16),
                         TextFormField(
+                          controller: _emailController,
                           style: GoogleFonts.poppins(color: AppColors.white),
                           decoration: InputDecoration(
                             prefixIcon: const Icon(
@@ -115,6 +160,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         ),
                         const SizedBox(height: 16),
                         TextFormField(
+                          controller: _passwordController,
                           obscureText: _obscurePassword,
                           style: GoogleFonts.poppins(color: AppColors.white),
                           decoration: InputDecoration(
@@ -165,11 +211,7 @@ class _SignupScreenState extends State<SignupScreen> {
                               ),
                               backgroundColor: Colors.blueAccent,
                             ),
-                            onPressed: () {
-                              if (_formKey.currentState!.validate()) {
-                                // Handle login
-                              }
-                            },
+                            onPressed: _signUp,
                             child: Text(
                               'Sign Up',
                               style: GoogleFonts.poppins(
@@ -184,14 +226,11 @@ class _SignupScreenState extends State<SignupScreen> {
                         ),
                         const SizedBox(height: 16),
                         TextButton(
-                          onPressed: () {
-                            /* Handle forgot password */
-                          },
+                          onPressed: () {},
                           child: Text(
                             'Forgot Password?',
                             style: GoogleFonts.poppins(
                               color: AppColors.white70,
-                              // decoration: TextDecoration.underline,
                             ),
                           ),
                         ),
@@ -216,7 +255,6 @@ class _SignupScreenState extends State<SignupScreen> {
                         style: GoogleFonts.poppins(
                           color: AppColors.white,
                           fontWeight: FontWeight.w600,
-                          // decoration: TextDecoration.underline,
                         ),
                       ),
                     ),
