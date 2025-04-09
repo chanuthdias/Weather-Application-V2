@@ -47,7 +47,7 @@ class _LoginScreenState extends State<LoginScreen> {
           // Update login status
           await prefs.setBool('isLoggedIn', true);
 
-          // In your login screen, after successful login:
+          //login screen, after successful login:
           final user = User(
             name: prefs.getString('name') ?? '',
             email: email,
