@@ -4,11 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:lottie/lottie.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:weather_app_v2/const.dart';
+import 'package:weather_app_v2/core/app_states.dart';
 import 'package:weather_app_v2/core/weather_service.dart';
 import 'package:weather_app_v2/model/weather_model.dart';
-import 'package:weather_app_v2/user_provider.dart';
 import 'package:weather_app_v2/widgets/gradient_background.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -29,7 +28,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _checkLoginStatus();
     _fetchWeather(51.5072, 0.1276);
   }
 
@@ -37,18 +35,6 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  Future<void> _checkLoginStatus() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
-      if (!isLoggedIn && mounted) {
-        context.go('/login');
-      }
-    } catch (e) {
-      if (mounted) context.go('/login');
-    }
   }
 
   Future<void> _fetchWeather(double lat, double lon) async {
@@ -161,12 +147,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   color: AppColors.textColor,
                   icon: const Icon(Icons.logout),
                   onPressed: () async {
-                    final prefs = await SharedPreferences.getInstance();
-                    await prefs.setBool('isLoggedIn', false);
-                    Provider.of<UserProvider>(
+                    final appStates = Provider.of<AppStates>(
                       context,
                       listen: false,
-                    ).clearUser();
+                    );
+                    await appStates.logout();
                     if (mounted) context.go('/login');
                   },
                   style: IconButton.styleFrom(

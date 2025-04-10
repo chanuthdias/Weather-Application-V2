@@ -1,48 +1,36 @@
-import 'dart:async';
+// screens/splash_screen.dart
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter_svg/flutter_svg.dart';
+import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:weather_app_v2/core/app_states.dart';
 import 'package:weather_app_v2/widgets/gradient_background.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  SplashScreenState createState() => SplashScreenState();
+  State<SplashScreen> createState() => SplashScreenState();
 }
 
 class SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _checkLoginStatus();
+    _initializeApp();
   }
 
-  Future<void> _checkLoginStatus() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
+  Future<void> _initializeApp() async {
+    final appStates = Provider.of<AppStates>(context, listen: false);
+    await appStates.onAppStart();
 
-      await Future.delayed(const Duration(seconds: 2));
+    await Future.delayed(const Duration(seconds: 2));
 
-      if (!mounted) return;
-
-      if (isLoggedIn) {
-        // Additional check if user data exists
-        final email = prefs.getString('email');
-        if (email != null && email.isNotEmpty) {
-          context.go('/home');
-        } else {
-          context.go('/login');
-        }
-      } else {
-        context.go('/login');
-      }
-    } catch (e) {
-      // If any error occurs, go to login screen
-      if (mounted) context.go('/login');
+    // The router's redirect logic will handle the navigation
+    if (mounted) {
+      // Just go to any route, the router will redirect properly
+      context.go('/');
     }
   }
 

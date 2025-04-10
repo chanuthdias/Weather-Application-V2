@@ -1,12 +1,13 @@
+// main.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:weather_app_v2/core/app_states.dart';
 import 'package:weather_app_v2/router/router.dart';
-import 'package:weather_app_v2/user_provider.dart';
 
 void main() {
   runApp(
-    MultiProvider(
-      providers: [ChangeNotifierProvider(create: (_) => UserProvider())],
+    ChangeNotifierProvider(
+      create: (context) => AppStates(),
       child: const MyApp(),
     ),
   );

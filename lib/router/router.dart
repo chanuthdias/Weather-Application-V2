@@ -1,5 +1,7 @@
+// router/router.dart
 import 'package:go_router/go_router.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
+import 'package:weather_app_v2/core/app_states.dart';
 import 'package:weather_app_v2/screens/auth/login_screen.dart';
 import 'package:weather_app_v2/screens/auth/signup_screen.dart';
 import 'package:weather_app_v2/screens/home_screen.dart';
@@ -9,29 +11,44 @@ import 'package:weather_app_v2/screens/splash_screen.dart';
 class AppRouter {
   static final GoRouter router = GoRouter(
     initialLocation: '/splash',
-    redirect: (context, state) async {
-      final prefs = await SharedPreferences.getInstance();
-      final isLoggedIn = prefs.getBool('isLoggedIn') ?? false;
+    routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(
+        path: '/signup',
+        builder: (context, state) => const SignupScreen(),
+      ),
+      GoRoute(path: '/home', builder: (context, state) => const HomeScreen()),
+      GoRoute(
+        path: '/profile',
+        builder: (context, state) => const ProfileScreen(),
+      ),
+    ],
+    redirect: (context, state) {
+      final appStates = Provider.of<AppStates>(context, listen: false);
+      final isSplash = state.matchedLocation == '/splash';
+      final isLogin = state.matchedLocation == '/login';
+      final isSignup = state.matchedLocation == '/signup';
 
-      final isGoingToLogin = state.uri.toString() == '/login';
-      final isGoingToSignup = state.uri.toString() == '/signup';
+      // If still in splash state and not going to splash screen, redirect to splash
+      if (appStates.isSplash && !isSplash) {
+        return '/splash';
+      }
 
-      if (!isLoggedIn && !isGoingToLogin && !isGoingToSignup) {
+      // If splash is done and user is not logged in, redirect to login
+      if (!appStates.isSplash && !appStates.isLogin && !isLogin && !isSignup) {
         return '/login';
       }
 
-      if (isLoggedIn && (isGoingToLogin || isGoingToSignup)) {
+      // If user is logged in and tries to go to login/signup/splash, redirect to home
+      if (appStates.isLogin && (isLogin || isSignup || isSplash)) {
         return '/home';
       }
 
       return null;
     },
-    routes: [
-      GoRoute(path: '/splash', builder: (context, state) => SplashScreen()),
-      GoRoute(path: '/login', builder: (context, state) => LoginScreen()),
-      GoRoute(path: '/signup', builder: (context, state) => SignupScreen()),
-      GoRoute(path: '/home', builder: (context, state) => HomeScreen()),
-      GoRoute(path: '/profile', builder: (context, state) => ProfileScreen()),
-    ],
   );
 }

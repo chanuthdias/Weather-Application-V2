@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+import 'package:provider/provider.dart';
 import 'package:weather_app_v2/const.dart';
+import 'package:weather_app_v2/core/app_states.dart';
 import 'package:weather_app_v2/widgets/gradient_background.dart';
 
 class SignupScreen extends StatefulWidget {
@@ -15,47 +16,69 @@ class SignupScreen extends StatefulWidget {
 
 class _SignupScreenState extends State<SignupScreen> {
   bool _obscurePassword = true;
+  bool _isLoading = false;
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  Future<void> _signUp() async {
-    if (_formKey.currentState!.validate()) {
-      final name = _nameController.text.trim();
-      final email = _emailController.text.trim();
-      final password = _passwordController.text;
+  String? _nameValidator(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Please enter your name';
+    }
+    if (value.length < 3) {
+      return 'Name must be at least 3 characters';
+    }
+    return null;
+  }
 
-      try {
-        final prefs = await SharedPreferences.getInstance();
+  String? _emailValidator(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Please enter your email';
+    }
+    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+      return 'Please enter a valid email';
+    }
+    return null;
+  }
 
-        // Check if email already exists
-        final storedEmail = prefs.getString('email');
-        if (storedEmail != null && storedEmail == email) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('This email is already registered!')),
-          );
-          return;
-        }
+  String? _passwordValidator(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Please enter your password';
+    }
+    if (value.length < 6) {
+      return 'Password must be at least 6 characters';
+    }
+    return null;
+  }
 
-        // Save user data
-        await prefs.setString('name', name);
-        await prefs.setString('email', email);
-        await prefs.setString('password', password);
-        // await prefs.setBool('isLoggedIn', false); // User is not logged in yet
+  Future<void> _signup() async {
+    if (!_formKey.currentState!.validate()) return;
 
-        // Show success message
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Signup Successful!')));
+    setState(() => _isLoading = true);
 
-        // Navigate to login
-        context.go('/login');
-      } catch (e) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error saving credentials: $e')));
+    try {
+      final appStates = Provider.of<AppStates>(context, listen: false);
+      appStates.user = User(
+        name: _nameController.text.trim(),
+        email: _emailController.text.trim(),
+        password: _passwordController.text.trim(),
+      );
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Account created successfully!')),
+        );
+        context.go('/home');
       }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Signup failed: ${e.toString()}')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -72,7 +95,6 @@ class _SignupScreenState extends State<SignupScreen> {
               children: [
                 SvgPicture.asset('assets/logo.svg', width: 150, height: 150),
                 const SizedBox(height: 20),
-                // Header
                 Text(
                   'Welcome!',
                   style: GoogleFonts.poppins(
@@ -90,8 +112,6 @@ class _SignupScreenState extends State<SignupScreen> {
                   ),
                 ),
                 const SizedBox(height: 40),
-
-                // Login Form
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
@@ -105,6 +125,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       children: [
                         TextFormField(
                           controller: _nameController,
+                          validator: _nameValidator,
                           style: GoogleFonts.poppins(color: AppColors.white),
                           decoration: InputDecoration(
                             prefixIcon: const Icon(
@@ -128,11 +149,16 @@ class _SignupScreenState extends State<SignupScreen> {
                                 color: AppColors.white,
                               ),
                             ),
+                            errorStyle: const TextStyle(
+                              color: Colors.orangeAccent,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 16),
                         TextFormField(
                           controller: _emailController,
+                          validator: _emailValidator,
+                          keyboardType: TextInputType.emailAddress,
                           style: GoogleFonts.poppins(color: AppColors.white),
                           decoration: InputDecoration(
                             prefixIcon: const Icon(
@@ -156,11 +182,15 @@ class _SignupScreenState extends State<SignupScreen> {
                                 color: AppColors.white,
                               ),
                             ),
+                            errorStyle: const TextStyle(
+                              color: Colors.orangeAccent,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 16),
                         TextFormField(
                           controller: _passwordController,
+                          validator: _passwordValidator,
                           obscureText: _obscurePassword,
                           style: GoogleFonts.poppins(color: AppColors.white),
                           decoration: InputDecoration(
@@ -175,11 +205,10 @@ class _SignupScreenState extends State<SignupScreen> {
                                     : Icons.visibility,
                                 color: AppColors.white70,
                               ),
-                              onPressed: () {
-                                setState(() {
-                                  _obscurePassword = !_obscurePassword;
-                                });
-                              },
+                              onPressed:
+                                  () => setState(
+                                    () => _obscurePassword = !_obscurePassword,
+                                  ),
                             ),
                             labelText: 'Password',
                             labelStyle: GoogleFonts.poppins(
@@ -198,6 +227,9 @@ class _SignupScreenState extends State<SignupScreen> {
                                 color: AppColors.white,
                               ),
                             ),
+                            errorStyle: const TextStyle(
+                              color: Colors.orangeAccent,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 24),
@@ -211,20 +243,24 @@ class _SignupScreenState extends State<SignupScreen> {
                               ),
                               backgroundColor: Colors.blueAccent,
                             ),
-                            onPressed: _signUp,
-                            child: Text(
-                              'Sign Up',
-                              style: GoogleFonts.poppins(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                textStyle: TextStyle(
-                                  color: AppColors.textColor,
-                                ),
-                              ),
-                            ),
+                            onPressed: _isLoading ? null : _signup,
+                            child:
+                                _isLoading
+                                    ? const CircularProgressIndicator(
+                                      color: Colors.white,
+                                    )
+                                    : Text(
+                                      'Sign Up',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                        textStyle: TextStyle(
+                                          color: AppColors.textColor,
+                                        ),
+                                      ),
+                                    ),
                           ),
                         ),
-                        const SizedBox(height: 16),
                       ],
                     ),
                   ),
@@ -238,9 +274,7 @@ class _SignupScreenState extends State<SignupScreen> {
                       style: GoogleFonts.poppins(color: AppColors.white70),
                     ),
                     TextButton(
-                      onPressed: () {
-                        context.go('/login');
-                      },
+                      onPressed: () => context.go('/login'),
                       child: Text(
                         'Login',
                         style: GoogleFonts.poppins(

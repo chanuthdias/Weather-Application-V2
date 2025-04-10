@@ -5,9 +5,8 @@ import 'package:flutter_svg/svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:weather_app_v2/const.dart';
-import 'package:weather_app_v2/user_provider.dart';
+import 'package:weather_app_v2/core/app_states.dart';
 import 'package:weather_app_v2/widgets/gradient_background.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -19,52 +18,52 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
+  bool _isLoading = false;
   final _formKey = GlobalKey<FormState>();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
+  String? _emailValidator(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Please enter your email';
+    }
+    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(value)) {
+      return 'Please enter a valid email';
+    }
+    return null;
+  }
+
+  String? _passwordValidator(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Please enter your password';
+    }
+    if (value.length < 6) {
+      return 'Password must be at least 6 characters';
+    }
+    return null;
+  }
+
   Future<void> _login() async {
-    if (_formKey.currentState!.validate()) {
-      final email = _emailController.text.trim();
-      final password = _passwordController.text;
+    if (!_formKey.currentState!.validate()) return;
 
-      try {
-        final prefs = await SharedPreferences.getInstance();
-        final storedEmail = prefs.getString('email');
-        final storedPassword = prefs.getString('password');
+    setState(() => _isLoading = true);
 
-        if (storedEmail == null || storedPassword == null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('No user found. Please sign up first.'),
-            ),
-          );
-          return;
-        }
+    try {
+      final appStates = Provider.of<AppStates>(context, listen: false);
+      appStates.user = User(
+        email: _emailController.text.trim(),
+        password: _passwordController.text.trim(),
+      );
 
-        // added provider
-        if (email == storedEmail && password == storedPassword) {
-          // Update login status
-          await prefs.setBool('isLoggedIn', true);
-
-          //login screen, after successful login:
-          final user = User(
-            name: prefs.getString('name') ?? '',
-            email: email,
-            password: password,
-          );
-          Provider.of<UserProvider>(context, listen: false).setUser(user);
-          context.go('/home');
-        } else {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Invalid email or password')),
-          );
-        }
-      } catch (e) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('Error during login: $e')));
+      if (mounted) context.go('/home');
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Login failed: ${e.toString()}')),
+        );
       }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -81,7 +80,6 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 SvgPicture.asset('assets/logo.svg', width: 150, height: 150),
                 const SizedBox(height: 20),
-                // Header
                 Text(
                   'Welcome Back!',
                   style: GoogleFonts.poppins(
@@ -99,8 +97,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: 40),
-
-                // Login Form
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
@@ -114,6 +110,8 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         TextFormField(
                           controller: _emailController,
+                          validator: _emailValidator,
+                          keyboardType: TextInputType.emailAddress,
                           style: GoogleFonts.poppins(color: AppColors.white),
                           decoration: InputDecoration(
                             prefixIcon: const Icon(
@@ -137,11 +135,15 @@ class _LoginScreenState extends State<LoginScreen> {
                                 color: AppColors.white,
                               ),
                             ),
+                            errorStyle: const TextStyle(
+                              color: Colors.orangeAccent,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 16),
                         TextFormField(
                           controller: _passwordController,
+                          validator: _passwordValidator,
                           obscureText: _obscurePassword,
                           style: GoogleFonts.poppins(color: AppColors.white),
                           decoration: InputDecoration(
@@ -156,11 +158,10 @@ class _LoginScreenState extends State<LoginScreen> {
                                     : Icons.visibility,
                                 color: AppColors.white70,
                               ),
-                              onPressed: () {
-                                setState(() {
-                                  _obscurePassword = !_obscurePassword;
-                                });
-                              },
+                              onPressed:
+                                  () => setState(
+                                    () => _obscurePassword = !_obscurePassword,
+                                  ),
                             ),
                             labelText: 'Password',
                             labelStyle: GoogleFonts.poppins(
@@ -179,6 +180,9 @@ class _LoginScreenState extends State<LoginScreen> {
                                 color: AppColors.white,
                               ),
                             ),
+                            errorStyle: const TextStyle(
+                              color: Colors.orangeAccent,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 24),
@@ -192,20 +196,24 @@ class _LoginScreenState extends State<LoginScreen> {
                               ),
                               backgroundColor: AppColors.blueAccent,
                             ),
-                            onPressed: _login,
-                            child: Text(
-                              'Login',
-                              style: GoogleFonts.poppins(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                textStyle: TextStyle(
-                                  color: AppColors.textColor,
-                                ),
-                              ),
-                            ),
+                            onPressed: _isLoading ? null : _login,
+                            child:
+                                _isLoading
+                                    ? const CircularProgressIndicator(
+                                      color: Colors.white,
+                                    )
+                                    : Text(
+                                      'Login',
+                                      style: GoogleFonts.poppins(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                        textStyle: TextStyle(
+                                          color: AppColors.textColor,
+                                        ),
+                                      ),
+                                    ),
                           ),
                         ),
-                        const SizedBox(height: 16),
                       ],
                     ),
                   ),
